@@ -1,0 +1,215 @@
+import { useEffect, useRef } from 'react';
+import { GameState, Direction } from '../game/types';
+
+interface HUDProps {
+  state: GameState;
+  onStart: () => void;
+  onPause: () => void;
+  onDirection: (d: Direction) => void;
+}
+
+export function HUD({ state, onStart, onPause, onDirection }: HUDProps) {
+  const scoreRef = useRef<HTMLDivElement>(null);
+  const prevScore = useRef(state.score);
+
+  useEffect(() => {
+    if (state.score !== prevScore.current && scoreRef.current) {
+      scoreRef.current.classList.remove('score-animate');
+      void scoreRef.current.offsetWidth;
+      scoreRef.current.classList.add('score-animate');
+      prevScore.current = state.score;
+    }
+  }, [state.score]);
+
+  return (
+    <>
+      <div className="scanlines" />
+
+      <div style={{
+        position: 'fixed', top: 0, left: 0, right: 0,
+        display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        padding: '16px 24px',
+        background: 'linear-gradient(to bottom, rgba(0,10,5,0.9), transparent)',
+        zIndex: 100,
+        fontFamily: "'Orbitron', monospace",
+      }}>
+        <div style={{ display: 'flex', gap: 32 }}>
+          <div>
+            <div style={{ fontSize: 10, color: '#00ff8880', letterSpacing: 3, marginBottom: 2 }}>SCORE</div>
+            <div ref={scoreRef} style={{ fontSize: 28, fontWeight: 900, color: '#00ff88', letterSpacing: 2 }}>
+              {String(state.score).padStart(5, '0')}
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 10, color: '#ff226680', letterSpacing: 3, marginBottom: 2 }}>BEST</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#ff2266', letterSpacing: 2 }}>
+              {String(state.highScore).padStart(5, '0')}
+            </div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 24, alignItems: 'center' }}>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, color: '#00aaff80', letterSpacing: 3, marginBottom: 2 }}>LEVEL</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#00aaff', letterSpacing: 2 }}>{state.level}</div>
+          </div>
+          <div style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 10, color: '#aaffaa80', letterSpacing: 3, marginBottom: 2 }}>LENGTH</div>
+            <div style={{ fontSize: 28, fontWeight: 900, color: '#aaffaa', letterSpacing: 2 }}>{state.snake.length}</div>
+          </div>
+        </div>
+        <div style={{ display: 'flex', gap: 12 }}>
+          {state.status === 'playing' && (
+            <button onClick={onPause} style={btnStyle('#00aaff')}>
+              {state.status === 'playing' ? '⏸ PAUSE' : '▶ RESUME'}
+            </button>
+          )}
+          {state.status === 'paused' && (
+            <button onClick={onPause} style={btnStyle('#00ff88')}>▶ RESUME</button>
+          )}
+        </div>
+      </div>
+
+      {state.status === 'idle' && (
+        <Overlay>
+          <div className="slide-in" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 60, fontWeight: 900, color: '#00ff88', letterSpacing: 6, marginBottom: 8 }}
+              className="glow-text">
+              SNAKE 3D
+            </div>
+            <div style={{ fontSize: 14, color: '#00ff8880', letterSpacing: 4, marginBottom: 48 }}>
+              NEURAL GRID EDITION
+            </div>
+            <button onClick={onStart} style={{ ...btnStyle('#00ff88'), fontSize: 18, padding: '16px 48px', letterSpacing: 4 }}>
+              START GAME
+            </button>
+            <div style={{ marginTop: 48, color: '#006644', fontSize: 12, letterSpacing: 2 }}>
+              <div>WASD / ARROW KEYS — MOVE</div>
+              <div style={{ marginTop: 8 }}>SPACE — START / PAUSE</div>
+            </div>
+          </div>
+        </Overlay>
+      )}
+
+      {state.status === 'paused' && (
+        <Overlay>
+          <div className="slide-in" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 48, fontWeight: 900, color: '#00aaff', letterSpacing: 4, marginBottom: 32 }}>
+              PAUSED
+            </div>
+            <button onClick={onPause} style={{ ...btnStyle('#00aaff'), fontSize: 18, padding: '14px 40px', letterSpacing: 4 }}>
+              ▶ RESUME
+            </button>
+          </div>
+        </Overlay>
+      )}
+
+      {state.status === 'gameover' && (
+        <Overlay>
+          <div className="slide-in" style={{ textAlign: 'center' }}>
+            <div style={{ fontSize: 48, fontWeight: 900, color: '#ff2266', letterSpacing: 4, marginBottom: 8 }}>
+              GAME OVER
+            </div>
+            <div style={{ fontSize: 14, color: '#ff226680', letterSpacing: 3, marginBottom: 32 }}>
+              SYSTEM FAILURE DETECTED
+            </div>
+            <div style={{ display: 'flex', gap: 48, justifyContent: 'center', marginBottom: 40 }}>
+              <div>
+                <div style={{ fontSize: 11, color: '#ffffff50', letterSpacing: 3, marginBottom: 4 }}>SCORE</div>
+                <div style={{ fontSize: 40, fontWeight: 900, color: '#ffffff' }}>{state.score}</div>
+              </div>
+              <div>
+                <div style={{ fontSize: 11, color: '#ff226680', letterSpacing: 3, marginBottom: 4 }}>BEST</div>
+                <div style={{ fontSize: 40, fontWeight: 900, color: '#ff2266' }}>{state.highScore}</div>
+              </div>
+            </div>
+            <button onClick={onStart} style={{ ...btnStyle('#ff2266'), fontSize: 18, padding: '14px 40px', letterSpacing: 4 }}>
+              RETRY
+            </button>
+          </div>
+        </Overlay>
+      )}
+
+      <MobileControls onDirection={onDirection} status={state.status} onStart={onStart} onPause={onPause} />
+    </>
+  );
+}
+
+function Overlay({ children }: { children: React.ReactNode }) {
+  return (
+    <div className="fade-in" style={{
+      position: 'fixed', inset: 0, zIndex: 200,
+      display: 'flex', alignItems: 'center', justifyContent: 'center',
+      background: 'rgba(0,5,10,0.85)',
+      backdropFilter: 'blur(4px)',
+    }}>
+      {children}
+    </div>
+  );
+}
+
+function btnStyle(color: string) {
+  return {
+    background: 'transparent',
+    border: `2px solid ${color}`,
+    color: color,
+    fontFamily: "'Orbitron', monospace",
+    fontWeight: 700,
+    letterSpacing: 3,
+    padding: '10px 24px',
+    cursor: 'pointer',
+    fontSize: 13,
+    transition: 'all 0.2s',
+    boxShadow: `0 0 20px ${color}40`,
+  } as React.CSSProperties;
+}
+
+function MobileControls({ onDirection, status, onStart, onPause }: {
+  onDirection: (d: Direction) => void;
+  status: GameState['status'];
+  onStart: () => void;
+  onPause: () => void;
+}) {
+  return (
+    <div style={{
+      position: 'fixed', bottom: 24, left: '50%', transform: 'translateX(-50%)',
+      zIndex: 150, display: 'grid', gridTemplateColumns: '60px 60px 60px',
+      gridTemplateRows: '60px 60px', gap: 4,
+      opacity: 0.8,
+    }}>
+      <div />
+      <DPadBtn label="▲" onClick={() => onDirection('UP')} />
+      <div />
+      <DPadBtn label="◀" onClick={() => onDirection('LEFT')} />
+      <DPadBtn label="●" onClick={() => {
+        if (status === 'idle' || status === 'gameover') onStart();
+        else onPause();
+      }} color="#00ff88" />
+      <DPadBtn label="▶" onClick={() => onDirection('RIGHT')} />
+      <div style={{ gridColumn: '1/-1', display: 'flex', justifyContent: 'center' }}>
+        <DPadBtn label="▼" onClick={() => onDirection('DOWN')} />
+      </div>
+    </div>
+  );
+}
+
+function DPadBtn({ label, onClick, color = '#00aa66' }: { label: string; onClick: () => void; color?: string }) {
+  return (
+    <button
+      onPointerDown={(e) => { e.preventDefault(); onClick(); }}
+      style={{
+        background: 'rgba(0,20,10,0.8)',
+        border: `1px solid ${color}60`,
+        color,
+        borderRadius: 8,
+        fontSize: 20,
+        cursor: 'pointer',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        width: 60, height: 60,
+        boxShadow: `0 0 10px ${color}20`,
+        touchAction: 'none',
+      }}
+    >
+      {label}
+    </button>
+  );
+}

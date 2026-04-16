@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "3D 贪吃蛇"
+version = "1.0.0"
+id = "artifacts/3d-snake"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 21953
+
+[services.development]
+run = "pnpm --filter @workspace/3d-snake run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/3d-snake", "run", "build" ]
+publicDir = "artifacts/3d-snake/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "21953"
+BASE_PATH = "/"
