@@ -45,6 +45,13 @@ const OPPOSITE: Record<Direction, Direction> = {
   UP: 'DOWN', DOWN: 'UP', LEFT: 'RIGHT', RIGHT: 'LEFT',
 };
 
+const SCREEN_TO_WORLD_DIRECTION: Record<number, Record<Direction, Direction>> = {
+  0: { UP: 'UP', RIGHT: 'RIGHT', DOWN: 'DOWN', LEFT: 'LEFT' },
+  1: { UP: 'LEFT', RIGHT: 'UP', DOWN: 'RIGHT', LEFT: 'DOWN' },
+  2: { UP: 'DOWN', RIGHT: 'LEFT', DOWN: 'UP', LEFT: 'RIGHT' },
+  3: { UP: 'RIGHT', RIGHT: 'DOWN', DOWN: 'LEFT', LEFT: 'UP' },
+};
+
 export function useGameLogic() {
   const [state, setState] = useState<GameState>(getInitialState());
   const stateRef = useRef(state);
@@ -138,8 +145,10 @@ export function useGameLogic() {
   const changeDirection = useCallback((dir: Direction) => {
     setState(prev => {
       if (prev.status !== 'playing') return prev;
-      if (OPPOSITE[dir] === prev.direction) return prev;
-      return { ...prev, nextDirection: dir };
+      const clockwiseTurns = Math.floor(prev.score / 10) % 4;
+      const worldDirection = SCREEN_TO_WORLD_DIRECTION[clockwiseTurns][dir];
+      if (OPPOSITE[worldDirection] === prev.direction) return prev;
+      return { ...prev, nextDirection: worldDirection };
     });
   }, []);
 
