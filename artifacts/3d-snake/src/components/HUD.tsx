@@ -60,11 +60,11 @@ export function HUD({ state, onStart, onPause, onDirection }: HUDProps) {
         <div style={{ display: 'flex', gap: 12 }}>
           {state.status === 'playing' && (
             <button onClick={onPause} style={btnStyle('#00aaff')}>
-              {state.status === 'playing' ? '⏸ PAUSE' : '▶ RESUME'}
+              ⏸ PAUSE <KeyHint>SPACE</KeyHint>
             </button>
           )}
           {state.status === 'paused' && (
-            <button onClick={onPause} style={btnStyle('#00ff88')}>▶ RESUME</button>
+            <button onClick={onPause} style={btnStyle('#00ff88')}>▶ RESUME <KeyHint>SPACE</KeyHint></button>
           )}
         </div>
       </div>
@@ -80,7 +80,7 @@ export function HUD({ state, onStart, onPause, onDirection }: HUDProps) {
               NEURAL GRID EDITION
             </div>
             <button onClick={onStart} style={{ ...btnStyle('#00ff88'), fontSize: 18, padding: '16px 48px', letterSpacing: 4 }}>
-              START GAME
+              START GAME <KeyHint>SPACE</KeyHint>
             </button>
             <div style={{ marginTop: 48, color: '#006644', fontSize: 12, letterSpacing: 2 }}>
               <div>WASD / ARROW KEYS — MOVE</div>
@@ -97,7 +97,7 @@ export function HUD({ state, onStart, onPause, onDirection }: HUDProps) {
               PAUSED
             </div>
             <button onClick={onPause} style={{ ...btnStyle('#00aaff'), fontSize: 18, padding: '14px 40px', letterSpacing: 4 }}>
-              ▶ RESUME
+              ▶ RESUME <KeyHint>SPACE</KeyHint>
             </button>
           </div>
         </Overlay>
@@ -123,7 +123,7 @@ export function HUD({ state, onStart, onPause, onDirection }: HUDProps) {
               </div>
             </div>
             <button onClick={onStart} style={{ ...btnStyle('#ff2266'), fontSize: 18, padding: '14px 40px', letterSpacing: 4 }}>
-              RETRY
+              RETRY <KeyHint>SPACE</KeyHint>
             </button>
           </div>
         </Overlay>
@@ -177,39 +177,64 @@ function MobileControls({ onDirection, status, onStart, onPause }: {
       opacity: 0.8,
     }}>
       <div />
-      <DPadBtn label="▲" onClick={() => onDirection('UP')} />
+      <DPadBtn label="▲" keyText="W / ↑" onClick={() => onDirection('UP')} />
       <div />
-      <DPadBtn label="◀" onClick={() => onDirection('LEFT')} />
+      <DPadBtn label="◀" keyText="A / ←" onClick={() => onDirection('LEFT')} />
       <DPadBtn label="●" onClick={() => {
         if (status === 'idle' || status === 'gameover') onStart();
         else onPause();
-      }} color="#00ff88" />
-      <DPadBtn label="▶" onClick={() => onDirection('RIGHT')} />
+      }} color="#00ff88" keyText="SPACE" />
+      <DPadBtn label="▶" keyText="D / →" onClick={() => onDirection('RIGHT')} />
       <div style={{ gridColumn: '1/-1', display: 'flex', justifyContent: 'center' }}>
-        <DPadBtn label="▼" onClick={() => onDirection('DOWN')} />
+        <DPadBtn label="▼" keyText="S / ↓" onClick={() => onDirection('DOWN')} />
       </div>
     </div>
   );
 }
 
-function DPadBtn({ label, onClick, color = '#00aa66' }: { label: string; onClick: () => void; color?: string }) {
+function DPadBtn({ label, keyText, onClick, color = '#00aa66' }: {
+  label: string;
+  keyText?: string;
+  onClick: () => void;
+  color?: string;
+}) {
   return (
     <button
       onPointerDown={(e) => { e.preventDefault(); onClick(); }}
+      aria-label={keyText ? `${label} ${keyText}` : label}
       style={{
         background: 'rgba(0,20,10,0.8)',
         border: `1px solid ${color}60`,
         color,
         borderRadius: 8,
-        fontSize: 20,
+         fontSize: keyText ? 16 : 20,
         cursor: 'pointer',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
+         display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
         width: 60, height: 60,
         boxShadow: `0 0 10px ${color}20`,
         touchAction: 'none',
       }}
     >
       {label}
+      {keyText && <span style={{ fontSize: 8, letterSpacing: 0.5, marginTop: 3, opacity: 0.75 }}>{keyText}</span>}
     </button>
+  );
+}
+
+function KeyHint({ children }: { children: React.ReactNode }) {
+  return (
+    <span style={{
+      display: 'inline-block',
+      marginLeft: 8,
+      padding: '2px 5px',
+      border: '1px solid currentColor',
+      borderRadius: 3,
+      fontSize: 9,
+      letterSpacing: 1,
+      verticalAlign: 'middle',
+      opacity: 0.75,
+    }}>
+      {children}
+    </span>
   );
 }
