@@ -1,6 +1,6 @@
-import { useRef, useMemo } from 'react';
+import { useEffect, useRef, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { PerspectiveCamera } from 'three';
+import { MathUtils, PerspectiveCamera, Group } from 'three';
 import { GameState } from '../game/types';
 import { SnakeSegment } from './SnakeSegment';
 import { FoodItem } from './FoodItem';
@@ -15,10 +15,37 @@ interface Scene3DProps {
 export function Scene3D({ gameState, ateFood }: Scene3DProps) {
   const { camera } = useThree();
   const camAngle = useRef(0);
+  const sceneGroup = useRef<Group>(null);
+  const sceneRotation = useRef({ current: 0, target: 0 });
+  const previousScore = useRef(gameState.score);
+
+  useEffect(() => {
+    const scoreDelta = gameState.score - previousScore.current;
+
+    if (scoreDelta > 0) {
+      const consumedItems = Math.floor(scoreDelta / 10);
+      sceneRotation.current.target -= consumedItems * (Math.PI / 2);
+    } else if (gameState.score < previousScore.current) {
+      sceneRotation.current.current = 0;
+      sceneRotation.current.target = 0;
+    }
+
+    previousScore.current = gameState.score;
+  }, [gameState.score]);
 
   useFrame((_, delta) => {
     const cam = camera as PerspectiveCamera;
     const head = gameState.snake[0];
+
+    sceneRotation.current.current = MathUtils.damp(
+      sceneRotation.current.current,
+      sceneRotation.current.target,
+      5,
+      delta,
+    );
+    if (sceneGroup.current) {
+      sceneGroup.current.rotation.y = sceneRotation.current.current;
+    }
 
     const targetX = head.x * 0.3;
     const targetZ = head.z * 0.3;
@@ -55,26 +82,28 @@ export function Scene3D({ gameState, ateFood }: Scene3DProps) {
       />
       <pointLight position={[0, 10, 0]} intensity={1} color="#00ff88" distance={30} />
 
-      <GameGrid />
+      <group ref={sceneGroup}>
+        <GameGrid />
 
-      {gameState.snake.map((seg, i) => (
-        <SnakeSegment
-          key={i}
-          position={seg}
-          index={i}
-          total={gameState.snake.length}
-          isHead={i === 0}
-        />
-      ))}
+        {gameState.snake.map((seg, i) => (
+          <SnakeSegment
+            key={i}
+            position={seg}
+            index={i}
+            total={gameState.snake.length}
+            isHead={i === 0}
+          />
+        ))}
 
-      <FoodItem position={gameState.food} />
+        <FoodItem position={gameState.food} />
 
-      <ParticleSystem active={ateFood} origin={foodOrigin} />
+        <ParticleSystem active={ateFood} origin={foodOrigin} />
 
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
-        <planeGeometry args={[200, 200]} />
-        <meshStandardMaterial color="#020508" roughness={1} />
-      </mesh>
+        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
+          <planeGeometry args={[200, 200]} />
+          <meshStandardMaterial color="#020508" roughness={1} />
+        </mesh>
+      </group>
     </>
   );
 }
