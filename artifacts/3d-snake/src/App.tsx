@@ -3,6 +3,7 @@ import { Canvas } from '@react-three/fiber';
 import { useGameLogic } from './game/useGameLogic';
 import { Scene3D } from './components/Scene3D';
 import { HUD } from './components/HUD';
+import { Theme, themePalette } from './theme';
 import './index.css';
 
 class WebGLErrorBoundary extends Component<{ children: ReactNode; fallback: ReactNode }, { hasError: boolean }> {
@@ -18,10 +19,11 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode; fallback: Reac
   }
 }
 
-function GameApp() {
+function GameApp({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
   const { state, start, pause, changeDirection } = useGameLogic();
   const [ateFood, setAteFood] = useState(false);
   const prevScore = useRef(state.score);
+  const colors = themePalette[theme];
 
   useEffect(() => {
     if (state.score > prevScore.current) {
@@ -34,7 +36,7 @@ function GameApp() {
   }, [state.score]);
 
   return (
-    <div style={{ width: '100vw', height: '100vh', background: '#060a10', overflow: 'hidden' }}>
+    <div style={{ width: '100vw', height: '100vh', background: colors.background, overflow: 'hidden' }}>
       <Canvas
         shadows
         camera={{ position: [0, 18, 22], fov: 50, near: 0.1, far: 200 }}
@@ -44,7 +46,7 @@ function GameApp() {
           gl.shadowMap.enabled = true;
         }}
       >
-        <Scene3D gameState={state} ateFood={ateFood} />
+        <Scene3D gameState={state} ateFood={ateFood} theme={theme} />
       </Canvas>
 
       <HUD
@@ -52,22 +54,26 @@ function GameApp() {
         onStart={start}
         onPause={pause}
         onDirection={changeDirection}
+        theme={theme}
+        onToggleTheme={onToggleTheme}
       />
     </div>
   );
 }
 
-function WebGLFallback() {
+function WebGLFallback({ theme }: { theme: Theme }) {
+  const colors = themePalette[theme];
+
   return (
     <div style={{
-      width: '100vw', height: '100vh', background: '#060a10',
+      width: '100vw', height: '100vh', background: colors.background,
       display: 'flex', alignItems: 'center', justifyContent: 'center',
-      flexDirection: 'column', color: '#00ff88', fontFamily: 'monospace',
+      flexDirection: 'column', color: colors.boundary, fontFamily: 'monospace',
       textAlign: 'center', padding: 24,
     }}>
       <div style={{ fontSize: 48, marginBottom: 24 }}>⚠️</div>
       <div style={{ fontSize: 20, marginBottom: 12 }}>WebGL not available</div>
-      <div style={{ fontSize: 14, color: '#006644', maxWidth: 360 }}>
+      <div style={{ fontSize: 14, color: colors.hint, maxWidth: 360 }}>
         Your browser or device does not support WebGL, which is required for 3D graphics.
         Please try a modern browser with hardware acceleration enabled.
       </div>
@@ -76,9 +82,21 @@ function WebGLFallback() {
 }
 
 export default function App() {
+  const [theme, setTheme] = useState<Theme>(() => (
+    localStorage.getItem('snakeTheme') === 'light' ? 'light' : 'dark'
+  ));
+
+  useEffect(() => {
+    localStorage.setItem('snakeTheme', theme);
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
   return (
-    <WebGLErrorBoundary fallback={<WebGLFallback />}>
-      <GameApp />
+    <WebGLErrorBoundary fallback={<WebGLFallback theme={theme} />}>
+      <GameApp
+        theme={theme}
+        onToggleTheme={() => setTheme(current => current === 'dark' ? 'light' : 'dark')}
+      />
     </WebGLErrorBoundary>
   );
 }

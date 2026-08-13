@@ -21,6 +21,22 @@
   --primary-foreground: 0 0% 0%;
   --app-font-sans: 'Orbitron', 'Share Tech Mono', monospace;
   --radius: 0.5rem;
+  --app-background: #060a10;
+  --app-foreground: #90ffe0;
+  --accent-glow: #00ff88;
+  --scanline-color: rgba(0,0,0,0.03);
+}
+
+:root[data-theme='light'] {
+  --background: 145 35% 95%;
+  --foreground: 155 52% 15%;
+  --border: 150 25% 72%;
+  --primary: 154 78% 33%;
+  --primary-foreground: 0 0% 100%;
+  --app-background: #eef7f2;
+  --app-foreground: #123c31;
+  --accent-glow: #159968;
+  --scanline-color: rgba(12,74,48,0.035);
 }
 
 * {
@@ -30,8 +46,8 @@
 body {
   margin: 0;
   padding: 0;
-  background: #060a10;
-  color: #90ffe0;
+  background: var(--app-background);
+  color: var(--app-foreground);
   font-family: 'Orbitron', 'Share Tech Mono', monospace;
   overflow: hidden;
   user-select: none;
@@ -42,8 +58,8 @@ canvas {
 }
 
 @keyframes pulse-glow {
-  0%, 100% { opacity: 1; text-shadow: 0 0 20px #00ff88, 0 0 40px #00ff88; }
-  50% { opacity: 0.7; text-shadow: 0 0 10px #00ff88; }
+  0%, 100% { opacity: 1; text-shadow: 0 0 20px var(--accent-glow), 0 0 40px var(--accent-glow); }
+  50% { opacity: 0.7; text-shadow: 0 0 10px var(--accent-glow); }
 }
 
 @keyframes score-pop {
@@ -87,7 +103,7 @@ canvas {
     0deg,
     transparent,
     transparent 2px,
-    rgba(0,0,0,0.03) 2px,
-    rgba(0,0,0,0.03) 4px
+     var(--scanline-color) 2px,
+     var(--scanline-color) 4px
   );
 }

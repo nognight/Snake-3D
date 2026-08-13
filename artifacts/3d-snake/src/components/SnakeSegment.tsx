@@ -1,24 +1,29 @@
 import { useRef } from 'react';
 import { Mesh } from 'three';
 import { Position, CELL_SIZE } from '../game/types';
+import { Theme, themePalette } from '../theme';
 
 interface SnakeSegmentProps {
   position: Position;
   index: number;
   total: number;
   isHead: boolean;
+  theme: Theme;
 }
 
-export function SnakeSegment({ position, index, total, isHead }: SnakeSegmentProps) {
+export function SnakeSegment({ position, index, total, isHead, theme }: SnakeSegmentProps) {
   const meshRef = useRef<Mesh>(null);
   const t = 1 - index / total;
+  const colors = themePalette[theme];
 
   const color = isHead
-    ? '#00ffaa'
-    : `hsl(${150 - index * 2}, 100%, ${50 - index * 0.5}%)`;
+    ? colors.snakeHead
+    : theme === 'dark'
+      ? `hsl(${150 - index * 2}, 100%, ${50 - index * 0.5}%)`
+      : `hsl(${150 - index * 2}, 65%, ${38 - index * 0.3}%)`;
 
-  const emissive = isHead ? '#00ffaa' : '#004422';
-  const emissiveIntensity = isHead ? 0.8 : 0.3 * t;
+  const emissive = isHead ? colors.snakeEmissive : colors.boundaryDim;
+  const emissiveIntensity = isHead ? (theme === 'dark' ? 0.8 : 0.2) : (theme === 'dark' ? 0.3 : 0.08) * t;
 
   const scale = isHead ? 0.88 : 0.78 - index * 0.002;
 
@@ -41,11 +46,11 @@ export function SnakeSegment({ position, index, total, isHead }: SnakeSegmentPro
         <>
           <mesh position={[0.2, 0.1, 0.35]}>
             <sphereGeometry args={[0.08, 8, 8]} />
-            <meshStandardMaterial color="#ffffff" emissive="#aaffff" emissiveIntensity={2} />
+            <meshStandardMaterial color={colors.eye} emissive={colors.eyeEmissive} emissiveIntensity={theme === 'dark' ? 2 : 0.4} />
           </mesh>
           <mesh position={[-0.2, 0.1, 0.35]}>
             <sphereGeometry args={[0.08, 8, 8]} />
-            <meshStandardMaterial color="#ffffff" emissive="#aaffff" emissiveIntensity={2} />
+            <meshStandardMaterial color={colors.eye} emissive={colors.eyeEmissive} emissiveIntensity={theme === 'dark' ? 2 : 0.4} />
           </mesh>
         </>
       )}

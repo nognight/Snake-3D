@@ -6,14 +6,17 @@ import { SnakeSegment } from './SnakeSegment';
 import { FoodItem } from './FoodItem';
 import { GameGrid } from './GameGrid';
 import { ParticleSystem } from './ParticleSystem';
+import { Theme, themePalette } from '../theme';
 
 interface Scene3DProps {
   gameState: GameState;
   ateFood: boolean;
+  theme: Theme;
 }
 
-export function Scene3D({ gameState, ateFood }: Scene3DProps) {
+export function Scene3D({ gameState, ateFood, theme }: Scene3DProps) {
   const { camera } = useThree();
+  const colors = themePalette[theme];
   const camAngle = useRef(0);
   const sceneGroup = useRef<Group>(null);
   const sceneRotation = useRef({ current: 0, target: 0 });
@@ -71,19 +74,19 @@ export function Scene3D({ gameState, ateFood }: Scene3DProps) {
 
   return (
     <>
-      <fog attach="fog" args={['#060a10', 20, 50]} />
-      <ambientLight intensity={0.3} color="#004422" />
+      <fog attach="fog" args={[colors.fog, 20, 50]} />
+      <ambientLight intensity={theme === 'dark' ? 0.3 : 0.65} color={colors.ambient} />
       <directionalLight
         position={[10, 20, 10]}
-        intensity={0.8}
-        color="#aaffcc"
+        intensity={theme === 'dark' ? 0.8 : 1.1}
+        color={colors.directional}
         castShadow
         shadow-mapSize={[2048, 2048]}
       />
-      <pointLight position={[0, 10, 0]} intensity={1} color="#00ff88" distance={30} />
+      <pointLight position={[0, 10, 0]} intensity={theme === 'dark' ? 1 : 0.45} color={colors.point} distance={30} />
 
       <group ref={sceneGroup}>
-        <GameGrid />
+        <GameGrid theme={theme} />
 
         {gameState.snake.map((seg, i) => (
           <SnakeSegment
@@ -92,16 +95,17 @@ export function Scene3D({ gameState, ateFood }: Scene3DProps) {
             index={i}
             total={gameState.snake.length}
             isHead={i === 0}
+            theme={theme}
           />
         ))}
 
-        <FoodItem position={gameState.food} />
+        <FoodItem position={gameState.food} theme={theme} />
 
         <ParticleSystem active={ateFood} origin={foodOrigin} />
 
         <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.05, 0]}>
           <planeGeometry args={[200, 200]} />
-          <meshStandardMaterial color="#020508" roughness={1} />
+          <meshStandardMaterial color={colors.ground} roughness={1} />
         </mesh>
       </group>
     </>
