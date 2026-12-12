@@ -6,7 +6,9 @@
 
 **[Play Snake 3D](https://snake-3d-eosin.vercel.app/)** in a WebGL browser on desktop or mobile.
 
-Steer through a 20 × 20 grid, collect food, and avoid the walls and your own tail. Each pickup adds 10 points and one segment. Every five pickups advances a level. The snake gets faster until it reaches top speed at level 7. Your browser saves your best score when the game ends.
+Steer through a 20 × 20 grid, collect food, and avoid the walls and your own tail. Each pickup adds 10 points and one segment. Every five pickups advances a level. Your browser saves your best score when the game ends.
+
+The snake starts at one cell per second. Each pickup adds 0.05 cells per second until the snake reaches two cells per second. Each pickup also has a 30% chance to rotate the board a quarter turn over two seconds. Keep steering during the turn. You can adjust these settings in [game/types.ts](artifacts/3d-snake/src/game/types.ts).
 
 ## Controls
 
@@ -32,6 +34,7 @@ PORT=5173 BASE_PATH=/ pnpm --filter @workspace/3d-snake run dev
 ## Check and build
 
 ```sh
+node --test artifacts/3d-snake/tests/*.test.mjs
 pnpm --filter @workspace/3d-snake run typecheck
 PORT=5173 BASE_PATH=/ pnpm --filter @workspace/3d-snake run build
 ```

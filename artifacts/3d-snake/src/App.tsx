@@ -20,7 +20,7 @@ class WebGLErrorBoundary extends Component<{ children: ReactNode; fallback: Reac
 }
 
 function GameApp({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
-  const { state, start, pause, changeDirection } = useGameLogic();
+  const { state, game, frame, start, pause, changeDirection } = useGameLogic();
   const [ateFood, setAteFood] = useState(false);
   const prevScore = useRef(state.score);
   const colors = themePalette[theme];
@@ -47,7 +47,7 @@ function GameApp({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => 
           gl.shadowMap.enabled = true;
         }}
       >
-        <Scene3D gameState={state} ateFood={ateFood} theme={theme} />
+        <Scene3D game={game} frame={frame} gameState={state} ateFood={ateFood} theme={theme} />
       </Canvas>
 
       <HUD

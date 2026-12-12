@@ -1,18 +1,28 @@
 import { useRef } from 'react';
 import { Mesh } from 'three';
-import { Position, CELL_SIZE } from '../game/types';
+import { useFrame } from '@react-three/fiber';
+import { segmentPosition, type Game } from '../game/simulation';
+import { CELL_SIZE } from '../game/types';
 import { Theme, themePalette } from '../theme';
 
 interface SnakeSegmentProps {
-  position: Position;
+  game: Game;
   index: number;
   total: number;
   isHead: boolean;
   theme: Theme;
 }
 
-export function SnakeSegment({ position, index, total, isHead, theme }: SnakeSegmentProps) {
+export function SnakeSegment({ game, index, total, isHead, theme }: SnakeSegmentProps) {
   const meshRef = useRef<Mesh>(null);
+  useFrame(() => {
+    const mesh = meshRef.current;
+    if (!mesh) return;
+    segmentPosition(game, index, mesh.position);
+    mesh.position.x *= CELL_SIZE;
+    mesh.position.z *= CELL_SIZE;
+    mesh.position.y = isHead ? 0.44 : 0.4;
+  });
   const t = 1 - index / total;
   const colors = themePalette[theme];
 
@@ -30,7 +40,6 @@ export function SnakeSegment({ position, index, total, isHead, theme }: SnakeSeg
   return (
     <mesh
       ref={meshRef}
-      position={[position.x * CELL_SIZE, isHead ? 0.44 : 0.4, position.z * CELL_SIZE]}
       castShadow
       receiveShadow
     >

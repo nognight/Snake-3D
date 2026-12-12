@@ -1,6 +1,7 @@
-import { useEffect, useRef, useMemo } from 'react';
+import { useRef, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { MathUtils, PerspectiveCamera, Group } from 'three';
+import { MathUtils, PerspectiveCamera, Group, Vector3 } from 'three';
+import { approachingFood, boardAngle, segmentPosition, type Game } from '../game/simulation';
 import { GameState } from '../game/types';
 import { SnakeSegment } from './SnakeSegment';
 import { FoodItem } from './FoodItem';
@@ -10,63 +11,37 @@ import { Theme, themePalette } from '../theme';
 
 interface Scene3DProps {
   gameState: GameState;
+  game: Game;
+  frame: (delta: number) => void;
   ateFood: boolean;
   theme: Theme;
 }
 
-export function Scene3D({ gameState, ateFood, theme }: Scene3DProps) {
+export function Scene3D({ game, frame, gameState, ateFood, theme }: Scene3DProps) {
   const { camera } = useThree();
   const colors = themePalette[theme];
-  const camAngle = useRef(0);
   const sceneGroup = useRef<Group>(null);
-  const sceneRotation = useRef({ current: 0, target: 0 });
-  const previousScore = useRef(gameState.score);
+  const head = useMemo(() => new Vector3(), []);
 
-  useEffect(() => {
-    const scoreDelta = gameState.score - previousScore.current;
-
-    if (scoreDelta > 0) {
-      const consumedItems = Math.floor(scoreDelta / 10);
-      sceneRotation.current.target -= consumedItems * (Math.PI / 2);
-    } else if (gameState.score < previousScore.current) {
-      sceneRotation.current.current = 0;
-      sceneRotation.current.target = 0;
-    }
-
-    previousScore.current = gameState.score;
-  }, [gameState.score]);
-
+  // Fiber drives this from requestAnimationFrame. Advance before the segment callbacks.
   useFrame((_, delta) => {
+    frame(delta);
     const cam = camera as PerspectiveCamera;
-    const head = gameState.snake[0];
+    const angle = boardAngle(game);
+    if (sceneGroup.current) sceneGroup.current.rotation.y = angle;
 
-    sceneRotation.current.current = MathUtils.damp(
-      sceneRotation.current.current,
-      sceneRotation.current.target,
-      5,
-      delta,
-    );
-    if (sceneGroup.current) {
-      sceneGroup.current.rotation.y = sceneRotation.current.current;
-    }
-
-    const targetX = head.x * 0.3;
-    const targetZ = head.z * 0.3;
-
-    if (gameState.status === 'playing') {
-      camAngle.current += delta * 0.05;
-    }
-
-    const r = 22;
-    const idealX = Math.sin(camAngle.current) * r;
-    const idealZ = Math.cos(camAngle.current) * r;
-
-    cam.position.x += (idealX + targetX - cam.position.x) * 0.02;
-    cam.position.z += (idealZ + targetZ - cam.position.z) * 0.02;
+    segmentPosition(game, 0, head);
+    const targetX = (head.x * Math.cos(angle) + head.z * Math.sin(angle)) * 0.3;
+    const targetZ = (head.z * Math.cos(angle) - head.x * Math.sin(angle)) * 0.3;
+    const idealX = Math.sin(game.cameraAngle) * 22;
+    const idealZ = Math.cos(game.cameraAngle) * 22;
+    cam.position.x = MathUtils.damp(cam.position.x, idealX + targetX, 1.2, delta);
+    cam.position.z = MathUtils.damp(cam.position.z, idealZ + targetZ, 1.2, delta);
     cam.position.y = 18;
     cam.lookAt(targetX, 0, targetZ);
-  });
+  }, -1);
 
+  const segmentCount = gameState.snake.length + Number(approachingFood(gameState));
   const foodOrigin: [number, number, number] = useMemo(
     () => [gameState.food.x, 0.4, gameState.food.z],
     [gameState.food]
@@ -88,12 +63,12 @@ export function Scene3D({ gameState, ateFood, theme }: Scene3DProps) {
       <group ref={sceneGroup}>
         <GameGrid theme={theme} />
 
-        {gameState.snake.map((seg, i) => (
+        {Array.from({ length: segmentCount }, (_, i) => (
           <SnakeSegment
             key={i}
-            position={seg}
+            game={game}
             index={i}
-            total={gameState.snake.length}
+            total={segmentCount}
             isHead={i === 0}
             theme={theme}
           />
