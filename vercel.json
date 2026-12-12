@@ -1,0 +1,6 @@
+{
+  "framework": null,
+  "installCommand": "pnpm --filter @workspace/3d-snake install --frozen-lockfile",
+  "buildCommand": "PORT=5173 BASE_PATH=/ pnpm --filter @workspace/3d-snake run build",
+  "outputDirectory": "artifacts/3d-snake/dist/public"
+}

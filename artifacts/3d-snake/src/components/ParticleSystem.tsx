@@ -1,6 +1,6 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { Points, BufferGeometry, Float32BufferAttribute } from 'three';
+import { Points, BufferGeometry } from 'three';
 
 interface Particle {
   x: number; y: number; z: number;
@@ -82,15 +82,11 @@ export function ParticleSystem({ active, origin }: ParticleSystemProps) {
       <bufferGeometry>
         <bufferAttribute
           attach="attributes-position"
-          count={maxParticles}
-          array={positions}
-          itemSize={3}
+          args={[positions, 3]}
         />
         <bufferAttribute
           attach="attributes-color"
-          count={maxParticles}
-          array={colors}
-          itemSize={3}
+          args={[colors, 3]}
         />
       </bufferGeometry>
       <pointsMaterial size={0.15} vertexColors transparent opacity={0.9} sizeAttenuation />

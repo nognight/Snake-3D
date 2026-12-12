@@ -33,6 +33,7 @@ function GameApp({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => 
       return () => clearTimeout(t);
     }
     prevScore.current = state.score;
+    return undefined;
   }, [state.score]);
 
   return (
