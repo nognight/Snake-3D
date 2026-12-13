@@ -107,3 +107,48 @@ test('large deltas cannot skip wall or body collisions', () => {
   advance(body, 3);
   assert.equal(body.state.status, 'gameover');
 });
+
+test('arrow boost starts after two seconds and ends on release', () => {
+  for (const fps of [15, 60, 144]) {
+    const game = playing();
+    game.heldArrows.set('ArrowRight', game.playSeconds);
+    for (let i = 0; i < 2 * fps; i++) advance(game, 1 / fps);
+    close(position(game).x, 2);
+    advance(game, 0.5);
+    close(position(game).x, 4);
+    game.heldArrows.delete('ArrowRight');
+    advance(game, 0.5);
+    close(position(game).x, 4.5);
+  }
+});
+
+test('boost scales with growth, preserves rotation timing and checks each cell', t => {
+  const game = playing();
+  t.mock.method(Math, 'random', () => 0.2);
+  game.state.food = { x: 3, z: 0 };
+  game.heldArrows.set('ArrowRight', 0);
+  advance(game, 2.75);
+  close(position(game).x, 3 + 0.5 * 4 * 1.05);
+  close(game.rotationMs, 500);
+  assert.equal(game.state.score, 10);
+  advance(game, 2);
+  assert.equal(game.state.status, 'gameover');
+  assert.equal(game.heldArrows.size, 0);
+});
+
+test('overlapping arrow holds have independent timers and never stack', () => {
+  const game = playing();
+  game.heldArrows.set('ArrowRight', 0);
+  advance(game, 0.5);
+  game.heldArrows.set('ArrowUp', game.playSeconds);
+  advance(game, 1.75);
+  close(position(game).x, 3);
+  game.heldArrows.delete('ArrowRight');
+  advance(game, 0.5);
+  close(position(game).x, 4.25);
+  const simultaneous = playing();
+  simultaneous.heldArrows.set('ArrowRight', 0);
+  simultaneous.heldArrows.set('ArrowUp', 0);
+  advance(simultaneous, 2.5);
+  close(position(simultaneous).x, 4);
+});

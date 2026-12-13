@@ -26,6 +26,7 @@ export function useGameLogic() {
   const pause = useCallback(() => {
     const { status } = game.state;
     if (status !== 'playing' && status !== 'paused') return;
+    game.heldArrows.clear();
     game.state = { ...game.state, status: status === 'playing' ? 'paused' : 'playing' };
     setState(game.state);
   }, [game]);
@@ -36,6 +37,11 @@ export function useGameLogic() {
 
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
+      if (e.key.startsWith('Arrow')) {
+        e.preventDefault();
+        if (e.repeat || game.state.status !== 'playing') return;
+        game.heldArrows.set(e.key, game.playSeconds);
+      }
       switch (e.key) {
         case 'ArrowUp': case 'w': case 'W': e.preventDefault(); changeDirection('UP'); break;
         case 'ArrowDown': case 's': case 'S': e.preventDefault(); changeDirection('DOWN'); break;
@@ -50,8 +56,17 @@ export function useGameLogic() {
           break;
       }
     };
+    const release = (e: KeyboardEvent) => game.heldArrows.delete(e.key);
+    const reset = () => game.heldArrows.clear();
     window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    window.addEventListener('keyup', release);
+    window.addEventListener('blur', reset);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+      window.removeEventListener('keyup', release);
+      window.removeEventListener('blur', reset);
+      reset();
+    };
   }, [game, changeDirection, pause, start]);
 
   return { state, game, frame, start, pause, changeDirection };

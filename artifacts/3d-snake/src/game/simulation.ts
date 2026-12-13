@@ -1,4 +1,5 @@
 import {
+  BOOST_HOLD_SECONDS, BOOST_MULTIPLIER,
   GRID_SIZE, INITIAL_LENGTH, INITIAL_SPEED, LEVEL_THRESHOLD,
   ROTATE_ANIMATION_DURATION, ROTATE_PROBABILITY, speedForLength,
   type Direction, type GameState, type Position,
@@ -30,7 +31,10 @@ export function createGame(highScore: number) {
     snake, highScore, food: randomFood(snake), direction: 'RIGHT', nextDirection: 'RIGHT',
     score: 0, status: 'idle', speed: INITIAL_SPEED, level: 1,
   };
-  return { state, progress: 0, cameraAngle: 0, turns: 0, pendingTurns: 0, rotationMs: 0 };
+  return {
+    state, progress: 0, cameraAngle: 0, turns: 0, pendingTurns: 0, rotationMs: 0,
+    playSeconds: 0, heldArrows: new Map<string, number>(),
+  };
 }
 
 export type Game = ReturnType<typeof createGame>;
@@ -114,18 +118,29 @@ function rotate(game: Game, seconds: number) {
 }
 
 export function advance(game: Game, seconds: number) {
-  // Split long frames at cell boundaries. A pickup only affects time after arrival.
+  // Each key must qualify independently. Overlapping holds never stack.
+  let boostAt = Infinity;
+  for (const start of game.heldArrows.values()) {
+    boostAt = Math.min(boostAt, start + BOOST_HOLD_SECONDS);
+  }
+  // Split frames at both the boost threshold and each grid boundary.
   while (seconds > 0 && game.state.status === 'playing') {
-    const remaining = (1 - game.progress) / game.state.speed;
-    const elapsed = Math.min(seconds, remaining);
+    const boosted = game.playSeconds >= boostAt;
+    const speed = game.state.speed * (boosted ? BOOST_MULTIPLIER : 1);
+    const remaining = (1 - game.progress) / speed;
+    const elapsed = Math.min(seconds, remaining, boosted ? Infinity : boostAt - game.playSeconds);
+    game.playSeconds += elapsed;
     rotate(game, elapsed);
     game.cameraAngle += elapsed * 0.05;
-    game.progress += elapsed * game.state.speed;
+    game.progress += elapsed * speed;
     seconds -= elapsed;
     if (game.progress >= 1 - 1e-10) {
       game.progress = 1;
       step(game);
     }
   }
-  if (game.state.status === 'gameover') rotate(game, seconds);
+  if (game.state.status === 'gameover') {
+    game.heldArrows.clear();
+    rotate(game, seconds);
+  }
 }

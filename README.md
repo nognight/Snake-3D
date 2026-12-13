@@ -15,6 +15,7 @@ The snake starts at one cell per second. Each pickup adds 0.05 cells per second 
 | Action | Keyboard | Touch |
 | --- | --- | --- |
 | Steer | Arrow keys or WASD | Direction pad |
+| Boost to 4× current speed | Hold an arrow key for more than 2 seconds. Release to slow down. | — |
 | Start or restart after game over | Space or Enter | Start or replay button |
 | Pause or resume | Space | Pause or resume button |
 
